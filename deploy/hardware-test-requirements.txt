@@ -1,0 +1,2 @@
+# App Lab supplies its own GStreamer-enabled OpenCV; do not shadow it with a PyPI wheel.
+arduino-router-bridge==0.5.2

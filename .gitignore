@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+.luma-browser/
+.booth-locked
+.station-running.lock
+.station-*.log
+/docs/motion-preview.html
+/docs/motion-preview.png
+.DS_Store
+*.pyc

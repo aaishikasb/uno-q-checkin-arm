@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Stop Braccio Station
+Comment=Stop the automatic station and hold the arm; unplug barrel power afterward
+Exec=systemctl --user stop braccio-native-station.service
+Terminal=false
+Icon=process-stop
+Categories=Utility;

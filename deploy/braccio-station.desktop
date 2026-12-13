@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Braccio Check-in Station
+Comment=Start the supervised Luma dance and check-in station
+Exec=/home/arduino/uno-q-braccio/deploy/start-buttons-station.sh
+Path=/home/arduino/uno-q-braccio
+Terminal=true
+Icon=applications-science
+Categories=Utility;

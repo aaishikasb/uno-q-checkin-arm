@@ -1,0 +1,27 @@
+[Unit]
+Description=Braccio check-in booth (%i)
+Wants=network-online.target
+Requires=arduino-router.service
+After=network-online.target arduino-router.service
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=%i
+SupplementaryGroups=video
+WorkingDirectory=/home/%i/uno-q-braccio
+EnvironmentFile=/home/%i/uno-q-braccio/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/%i/uno-q-braccio/.venv/bin/python /home/%i/uno-q-braccio/python/main.py --bridge --arm
+UMask=0077
+Restart=on-failure
+RestartSec=15
+# Configuration errors and staff-required lockouts must not restart automatically.
+RestartPreventExitStatus=2 78
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=100
+
+[Install]
+WantedBy=multi-user.target

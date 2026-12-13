@@ -1,0 +1,15 @@
+[Unit]
+Description=Braccio native Luma Buttons station
+
+[Service]
+Type=exec
+WorkingDirectory=%h/uno-q-braccio
+ExecStart=%h/uno-q-braccio/deploy/start-buttons-boot.sh
+UMask=0077
+Restart=no
+KillSignal=SIGTERM
+KillMode=control-group
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

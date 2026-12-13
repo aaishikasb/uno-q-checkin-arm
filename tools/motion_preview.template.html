@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braccio dance · firmware preview</title>
+<style>
+  :root { color-scheme: light; --background:#f7f6f2; --surface:#fff; --foreground:#242b28; --muted:#5c665e; --border:#d8ddd6; --accent:#236745; --ring:#246cbb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--background); color:var(--foreground); font:16px/1.5 system-ui,-apple-system,sans-serif; }
+  main { max-width:1120px; margin:auto; padding:48px 32px 32px; }
+  .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+  h1 { font-size:clamp(30px,5vw,48px); line-height:1.15; font-weight:600; letter-spacing:-.04em; margin:12px 0; }
+  h2 { font-size:18px; margin:0 0 16px; }
+  p { max-width:760px; margin:0 0 12px; }
+  .muted, small { color:var(--muted); }
+  .notice { margin:24px 0 32px; padding:14px 18px; border-left:3px solid var(--accent); background:#ebf0e9; font-size:14px; }
+  .workspace { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:40px; }
+  .workspace > * { min-width:0; }
+  .phase-line { display:flex; gap:12px; justify-content:space-between; align-items:baseline; flex-wrap:wrap; margin-bottom:8px; }
+  #phase { font-size:22px; font-weight:600; }
+  #clock, .angle { font-variant-numeric:tabular-nums; }
+  #phase-description { min-height:48px; font-size:14px; color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+  button, select { font:inherit; font-size:14px; color:var(--foreground); background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:9px 14px; cursor:pointer; }
+  button.primary { color:white; background:var(--accent); border-color:var(--accent); min-width:100px; }
+  button:hover { filter:brightness(.95); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid var(--ring); outline-offset:3px; }
+  label { display:block; font-size:13px; margin-bottom:6px; }
+  input[type=range] { width:100%; min-width:0; margin:0; accent-color:var(--accent); cursor:pointer; }
+  .marks { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+  .joints { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px 12px; margin:28px 0; }
+  .joint { text-align:center; min-width:0; }
+  .joint svg { display:block; width:100%; max-width:144px; margin:auto; overflow:visible; }
+  .joint-name { font-size:12px; line-height:1.4; }
+  .joint-state { font-size:11px; color:var(--muted); min-height:18px; }
+  .angle { font-size:25px; font-weight:550; fill:var(--foreground); }
+  .gauge-track { fill:none; stroke:var(--border); stroke-width:5; }
+  .gauge-fill { fill:none; stroke:var(--accent); stroke-width:5; stroke-linecap:round; }
+  .needle { stroke:var(--accent); stroke-width:3; stroke-linecap:round; }
+  .disabled .needle, .disabled .gauge-fill { stroke:#818980; }
+  .section { margin-bottom:28px; }
+  .table-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:9px 6px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-size:12px; font-weight:500; }
+  tbody tr.active { background:#e7efe8; }
+  .facts { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .fact strong { font-size:20px; font-weight:550; display:block; }
+  .fact span { color:var(--muted); font-size:12px; }
+  .trace { margin-top:24px; border-top:1px solid var(--border); padding-top:24px; }
+  #trace { width:100%; height:160px; display:block; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--muted); }
+  .legend span::before { content:''; display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:5px; background:var(--line); }
+  footer { border-top:1px solid var(--border); margin-top:32px; padding-top:18px; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+  code { font-size:12px; }
+  @media(max-width:780px) { main { padding:28px 20px; } .workspace { grid-template-columns:minmax(0,1fr); gap:28px; } .joints { gap:18px 8px; } }
+  @media(max-width:420px) { .joints { grid-template-columns:repeat(2,minmax(0,1fr)); } .facts { grid-template-columns:minmax(0,1fr); } }
+  @media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">UNO Q · Braccio · Software preview</div>
+  <h1>Dance, then hold for a scan.</h1>
+  <p class="muted">Preview the Distance firmware as the arm dances, detects an approach and returns to its scan pose.</p>
+  <div class="notice"><strong>Simulation only.</strong> This shows joint commands without accessing hardware or attendee records. Verify motion on the actual mount. <span id="guard"></span></div>
+  <div class="workspace">
+    <section aria-label="Motion playback">
+      <div class="phase-line"><span id="phase">Preparing</span><output id="clock">0.00 s</output></div>
+      <p id="phase-description"></p>
+      <div class="controls">
+        <button class="primary" id="play" type="button">Play</button>
+        <button id="restart" type="button">Restart</button>
+        <button id="dance" type="button">Dance</button>
+        <button id="approach" type="button">Approach</button>
+        <button id="scan" type="button">Scan pose</button>
+      </div>
+      <label for="timeline">Playback position</label>
+      <input id="timeline" type="range" min="0" step="10" value="0">
+      <div class="marks"><span>0 s</span><span id="duration"></span></div>
+      <div class="joints" id="joints"></div>
+      <p class="muted"><small>Dials show commanded angles rounded to one decimal place. M1 is disabled and shown for reference. M6 holds the gripper at its scan angle.</small></p>
+    </section>
+    <aside aria-label="Firmware configuration">
+      <section class="section">
+        <h2>Dance poses</h2>
+        <div class="table-wrap"><table id="keyframes"><caption class="muted" style="text-align:left;font-size:12px;margin-bottom:6px">Absolute commanded angles · degrees</caption><thead><tr><th scope="col">Pose</th><th scope="col">M2</th><th scope="col">M3</th><th scope="col">M4</th><th scope="col">M5</th></tr></thead><tbody></tbody></table></div>
+        <p style="margin-top:10px"><small>M2 shoulder · M3 elbow · M4 wrist vertical · M5 wrist rotation. Rows highlight only when their target angles are reached.</small></p>
+      </section>
+      <section class="section facts" aria-label="Timing and distance thresholds" id="facts"></section>
+      <section class="section"><h2>The approach</h2><p class="muted" style="font-size:14px">At 12 seconds, the simulation places a person at the firmware's approach threshold. The dance returns to its scan pose and waits for the configured settling time. No ticket verification is simulated.</p><p id="scan-values" style="font-size:14px"></p></section>
+    </aside>
+  </div>
+  <section class="trace" aria-label="Joint command timeline">
+    <h2>Commands over time</h2>
+    <svg id="trace" viewBox="0 0 1000 160" role="img" aria-label="Angle offsets from scan pose over time for joints M2 through M5"></svg>
+    <div class="legend"><span style="--line:#236745">M2 shoulder</span><span style="--line:#2466a0">M3 elbow</span><span style="--line:#8b5491">M4 wrist</span><span style="--line:#9b6423">M5 rotation</span></div>
+  </section>
+  <footer><p id="provenance"></p><p>Regenerate after firmware edits: <code>PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tools/motion_preview.py</code>. The exporter compiles the actual sketch against the offline test stubs and records its loop; this page contains the resulting trace.</p></footer>
+</main>
+<script id="motion-data" type="application/json">__MOTION_DATA__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('motion-data').textContent), cfg=data.config, samples=data.samples;
+const $=id=>document.getElementById(id), end=samples[samples.length-1][0];
+const names=['Base','Shoulder','Elbow','Wrist vertical','Wrist rotation','Gripper'];
+let time=0, playing=false, lastWall=0;
+const firstDance=samples.find(s=>s[1]===0)[0], firstReturn=samples.find(s=>s[0]>=data.approach_ms&&s[1]===1)[0], firstScan=samples.find(s=>s[1]===2)[0];
+$('timeline').max=end; $('duration').textContent=(end/1000).toFixed(2)+' s';
+$('guard').textContent=cfg.calibrated?'Firmware calibration flag is enabled; this preview still makes no hardware claim.':'Production arm motion remains disabled by the calibration guard.';
+$('provenance').textContent='Source: '+data.source+' · SHA-256 '+data.sha256+' · '+samples.length+' simulated samples.';
+$('scan-values').textContent='Scan pose, M1–M6: '+cfg.scan.map(v=>v+'°').join(' · ');
+$('facts').innerHTML=[[cfg.step_ms+' ms','command update interval'],[cfg.frame_ms+' ms','travel between waypoints'],[cfg.park_ms+' ms','return to scan pose'],[cfg.dwell_ms+' ms','hold at each keyframe'],[cfg.settle_ms+' ms','camera settling'],[cfg.approach_mm+' / '+cfg.release_mm+' mm','approach / clear thresholds']].map(([v,l])=>'<div class="fact"><strong>'+v+'</strong><span>'+l+'</span></div>').join('');
+const frames=cfg.offsets.map(offset=>offset.map((v,j)=>cfg.scan[j]+v));
+$('keyframes').querySelector('tbody').innerHTML=frames.map((f,i)=>'<tr data-frame="'+i+'"><th scope="row">'+(i+1)+'</th>'+f.slice(1,5).map(v=>'<td>'+v+'°</td>').join('')+'</tr>').join('');
+$('joints').innerHTML=names.map((name,i)=>'<div class="joint '+(!cfg.enabled[i]?'disabled':'')+'"><svg viewBox="0 0 144 116" role="img" aria-label="M'+(i+1)+' '+name+'"><path class="gauge-track" d="M18 68 A54 54 0 0 1 126 68"/><path class="gauge-fill" id="arc-'+i+'"/><line class="needle" id="needle-'+i+'" x1="72" y1="68"/><circle cx="72" cy="68" r="4" fill="var(--foreground)"/><text class="angle" id="angle-'+i+'" x="72" y="107" text-anchor="middle"></text></svg><div class="joint-name">M'+(i+1)+' · '+name+'</div><div class="joint-state">'+(!cfg.enabled[i]?'Disabled reference':i===5?'Fixed grip':'Enabled')+'</div></div>').join('');
+const colors=['#236745','#2466a0','#8b5491','#9b6423'];
+const amplitude=Math.max(1,...cfg.offsets.flat().map(Math.abs));
+const x=t=>32+t/end*950, y=v=>78-v/amplitude*52;
+let plot='<line x1="32" y1="78" x2="982" y2="78" stroke="#d8ddd6"/><text x="0" y="30" font-size="11" fill="#5c665e">+'+amplitude+'°</text><text x="0" y="82" font-size="11" fill="#5c665e">0°</text><text x="0" y="134" font-size="11" fill="#5c665e">−'+amplitude+'°</text>';
+for(let joint=1;joint<=4;joint++) plot+='<path fill="none" stroke="'+colors[joint-1]+'" stroke-width="2" d="'+samples.map((s,i)=>(i?'L':'M')+x(s[0]).toFixed(1)+','+y(s[2][joint]-cfg.scan[joint]).toFixed(1)).join(' ')+'"/>';
+plot+='<line x1="'+x(data.approach_ms)+'" y1="12" x2="'+x(data.approach_ms)+'" y2="140" stroke="#5c665e" stroke-dasharray="3 4"/><text x="'+(x(data.approach_ms)-5)+'" y="153" text-anchor="end" font-size="11" fill="#5c665e">Approach</text><line id="cursor" x1="32" y1="12" x2="32" y2="140" stroke="#242b28" stroke-width="1.5"/>';
+$('trace').innerHTML=plot;
+function currentSample(){let low=0,high=samples.length-1;while(low<high){const mid=Math.ceil((low+high)/2);if(samples[mid][0]<=time)low=mid;else high=mid-1;}return samples[low];}
+function draw(){
+ const sample=currentSample(), phase=sample[1], angles=sample[2];
+ $('timeline').value=time; $('clock').textContent=(time/1000).toFixed(2)+' s';
+ $('phase').textContent=phase===0?'Dancing':phase===2?'Scan-ready':time>=data.approach_ms?'Returning to scan pose':'Waiting for a clear station';
+ $('phase-description').textContent=phase===0?'The arm cycles through '+frames.length+' poses.':phase===2?'All commanded joints are settled. The scanner may now read a ticket.':time>=data.approach_ms?'Approach detected. Return to the scan pose, then wait '+cfg.settle_ms+' ms after the last movement.':'A valid distance beyond '+cfg.release_mm+' mm must remain clear for '+cfg.clear_ms+' ms.';
+ angles.forEach((angle,i)=>{const radians=Math.PI-angle/180*Math.PI,ex=72+54*Math.cos(radians),ey=68-54*Math.sin(radians);$('angle-'+i).textContent=angle.toFixed(1)+'°';$('needle-'+i).setAttribute('x2',72+43*Math.cos(radians));$('needle-'+i).setAttribute('y2',68-43*Math.sin(radians));$('arc-'+i).setAttribute('d','M18 68 A54 54 0 0 1 '+ex+' '+ey);});
+ document.querySelectorAll('[data-frame]').forEach(row=>row.classList.toggle('active',phase===0&&frames[Number(row.dataset.frame)].every((v,j)=>v===angles[j])));
+ $('cursor').setAttribute('x1',x(time));$('cursor').setAttribute('x2',x(time));
+}
+function pause(){playing=false;$('play').textContent='Play';}
+function seek(value){pause();time=Math.max(0,Math.min(end,value));draw();}
+$('play').addEventListener('click',()=>{if(playing){pause();return;}if(time>=end)time=0;playing=true;lastWall=performance.now();$('play').textContent='Pause';requestAnimationFrame(tick);});
+function tick(now){if(!playing)return;time=Math.min(end,time+now-lastWall);lastWall=now;draw();if(time>=end)pause();else requestAnimationFrame(tick);}
+$('restart').addEventListener('click',()=>seek(0));$('dance').addEventListener('click',()=>seek(firstDance));$('approach').addEventListener('click',()=>seek(firstReturn));$('scan').addEventListener('click',()=>seek(firstScan));$('timeline').addEventListener('input',event=>seek(Number(event.target.value)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+draw();
+</script>
+</body>
+</html>
