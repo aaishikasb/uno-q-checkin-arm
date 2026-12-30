@@ -55,6 +55,7 @@ class Luma:
                 raise CheckInError("Unexpected Luma response.")
             guest = json.loads(data)
         except HTTPError as exc:
+            exc.close()
             messages = {401: "Luma API key is invalid.", 403: "No access to this event.",
                         404: "Ticket not found.", 429: "Luma rate limit; please wait and rescan."}
             if exc.code in (401, 403):

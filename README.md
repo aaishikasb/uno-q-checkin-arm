@@ -6,10 +6,11 @@ An Arduino UNO Q and a TinkerKit Braccio turn a Luma ticket scanner into a staff
 
 ## Try it offline
 
-Run from the project root with Python 3.10 or newer. No hardware or credentials required.
+Run from the project root with uv. No hardware or credentials required. For the board, use [the station setup](SETUP.md).
 
 ```sh
-env -u USE_BRIDGE python3 python/main.py --demo
+uv sync --locked
+env -u USE_BRIDGE uv run --locked python python/main.py --demo
 ```
 
 [MIT license](LICENSE) · [Arduino RPClite fixture](tests/fixtures/rpclite-0.3.1-server.h) under MPL 2.0

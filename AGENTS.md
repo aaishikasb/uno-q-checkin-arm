@@ -4,7 +4,7 @@ Read [SETUP.md](SETUP.md) before hardware or deployment changes. Python runs on 
 
 ## Commands
 
-Use Python 3.10+ and pip. Create `.venv` per machine and install `python/requirements.txt`. Run from the project root.
+Run `uv sync --locked` from the root for local development. The board still uses Python 3.10+ and `python/requirements.txt` (see SETUP.md). Refresh both requirements files with the uv export commands in their headers. Keep App Lab’s GStreamer-enabled OpenCV.
 
 ```sh
 env -u USE_BRIDGE .venv/bin/python python/main.py --demo

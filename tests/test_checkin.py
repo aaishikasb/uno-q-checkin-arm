@@ -107,6 +107,7 @@ class FlowTests(unittest.TestCase):
             luma.http.open.side_effect = HTTPError("https://public-api.luma.com", status, "denied", {}, None)
             with self.assertRaises(BoothLocked):
                 luma.guest("g-test")
+            self.assertTrue(luma.http.open.side_effect.closed)
 
     def test_success_requires_remote_confirmation_and_duplicate_never_writes(self):
         self.assertEqual(self.engine.scan(QR), "success")
